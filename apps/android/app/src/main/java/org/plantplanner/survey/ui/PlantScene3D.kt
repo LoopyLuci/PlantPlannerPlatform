@@ -19,6 +19,7 @@ import io.github.sceneview.math.Size
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberMaterialLoader
+import org.plantplanner.survey.model.AssetCatalog
 import org.plantplanner.survey.model.Site
 import kotlin.math.max
 
@@ -36,10 +37,11 @@ internal const val MAX_DRAWN_PLANTS = 800
 fun PlantScene3D(site: Site, onBack: () -> Unit) {
     val engine = rememberEngine()
     val materials = rememberMaterialLoader(engine)
-    val frame = remember(site.id, site.points, site.plants) { SceneFrame.of(site) }
+    val frame = remember(site.id, site.points, site.plants, site.placed) { SceneFrame.of(site) }
     val canopy = remember(materials) { materials.createColorInstance(Color(0xFF4E8F3A)) }
     val ground = remember(materials) { materials.createColorInstance(Color(0xFFCDBB94)) }
     val marker = remember(materials) { materials.createColorInstance(Color(0xFF2B6CB0)) }
+    val colors = remember(materials) { ColorMaterials(materials) }
     val cameraManipulator = rememberCameraManipulator(
         orbitHomePosition = Position(x = frame.centerX, y = frame.reach * 1.2f, z = frame.centerZ + frame.reach * 1.6f),
         targetPosition = Position(x = frame.centerX, y = 0f, z = frame.centerZ),
@@ -86,6 +88,18 @@ fun PlantScene3D(site: Site, onBack: () -> Unit) {
                         ),
                     )
                 }
+                // Placed assets, each drawn at the site position it was saved with.
+                site.placed.forEach { obj ->
+                    val asset = AssetCatalog.find(obj.assetId) ?: return@forEach
+                    AssetNodes(
+                        asset = asset,
+                        yawDeg = obj.yawDeg,
+                        base = Position(x = obj.eastM.toFloat(), y = obj.upM.toFloat(), z = -obj.northM.toFloat()),
+                        colors = colors,
+                        contactRadiusM = if (obj.parentId == null) asset.footprintRadiusM() * 0.85 else null,
+                        ringRadiusM = null,
+                    )
+                }
             }
         }
     }
@@ -101,8 +115,8 @@ internal data class SceneFrame(
 ) {
     companion object {
         fun of(site: Site): SceneFrame {
-            val xs = site.points.map { it.x } + site.plants.map { it.xM }
-            val ys = site.points.map { it.y } + site.plants.map { it.yM }
+            val xs = site.points.map { it.x } + site.plants.map { it.xM } + site.placed.map { it.eastM }
+            val ys = site.points.map { it.y } + site.plants.map { it.yM } + site.placed.map { it.northM }
             if (xs.isEmpty()) return SceneFrame(0f, 0f, 20f, 20f, 10f)
             val minX = xs.min()
             val maxX = xs.max()

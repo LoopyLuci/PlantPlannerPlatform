@@ -36,6 +36,8 @@ data class Site(
     val points: List<SurveyPoint>,
     /** Plants from an imported planting plan. Empty until one is imported. */
     val plants: List<PlantPlacement> = emptyList(),
+    /** Assets placed in AR or by hand, in the order they were placed. Empty until one is placed. */
+    val placed: List<PlacedObject> = emptyList(),
 )
 
 class SurveyException(message: String) : IllegalArgumentException(message)

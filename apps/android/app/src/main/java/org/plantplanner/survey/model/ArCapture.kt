@@ -2,7 +2,9 @@ package org.plantplanner.survey.model
 
 import java.util.UUID
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -18,12 +20,9 @@ object ArCapture {
     /** A world position as ARCore gives it. */
     data class WorldPoint(val x: Double, val y: Double, val z: Double)
 
-    /** Maps a tap at [point] into the site frame, with [origin] as the origin tap. */
-    fun toSitePosition(origin: WorldPoint, point: WorldPoint): SitePosition = SitePosition(
-        east = point.x - origin.x,
-        north = -(point.z - origin.z),
-        up = point.y - origin.y,
-    )
+    /** Maps a tap at [point] into the site frame, with [origin] as the origin tap and the start heading as north. */
+    fun toSitePosition(origin: WorldPoint, point: WorldPoint): SitePosition =
+        ArFrame(origin, 0.0).toSite(point)
 
     /**
      * Adds a captured point to [site]. The first capture is the origin. Each later capture is
@@ -60,4 +59,55 @@ object ArCapture {
     }
 
     private fun newId(): String = "p" + UUID.randomUUID().toString().take(8)
+}
+
+/**
+ * Maps between AR world positions and the site frame once the origin and the heading are known.
+ * [yawRad] turns the site's north away from the world's -z axis. It is 0 in a session that started
+ * the survey, and it is found by [aligned] when a saved site is opened again.
+ */
+data class ArFrame(val origin: ArCapture.WorldPoint, val yawRad: Double) {
+
+    /** The site position of a world point. */
+    fun toSite(point: ArCapture.WorldPoint): ArCapture.SitePosition {
+        val dx = point.x - origin.x
+        val dz = point.z - origin.z
+        val c = cos(yawRad)
+        val s = sin(yawRad)
+        val east = c * dx + s * dz
+        val m = -s * dx + c * dz
+        return ArCapture.SitePosition(east = east, north = -m, up = point.y - origin.y)
+    }
+
+    /** The world point of a site position. The site's up is measured from the origin's ground. */
+    fun toWorld(east: Double, north: Double, up: Double): ArCapture.WorldPoint {
+        val m = -north
+        val c = cos(yawRad)
+        val s = sin(yawRad)
+        return ArCapture.WorldPoint(
+            x = origin.x + c * east - s * m,
+            y = origin.y + up,
+            z = origin.z + s * east + c * m,
+        )
+    }
+
+    companion object {
+        /**
+         * The frame that puts the first tap at the origin and, when [secondSite] is known, puts the
+         * second tap on that site point. Without a second point the heading is kept as it is.
+         */
+        fun aligned(
+            originTap: ArCapture.WorldPoint,
+            secondTap: ArCapture.WorldPoint,
+            secondSite: ArCapture.SitePosition?,
+        ): ArFrame {
+            if (secondSite == null) return ArFrame(originTap, 0.0)
+            val wx = secondTap.x - originTap.x
+            val wz = secondTap.z - originTap.z
+            val siteM = -secondSite.north
+            // The world offset is the site offset turned by yaw, so yaw is the difference of their angles.
+            val yaw = atan2(wz, wx) - atan2(siteM, secondSite.east)
+            return ArFrame(originTap, yaw)
+        }
+    }
 }
