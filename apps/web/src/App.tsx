@@ -28,6 +28,7 @@ import { Nav } from './Nav';
 import { Toasts, type Toast } from './Toasts';
 import { type Point, clampToSite, nearestFreeSpot, snap } from './model';
 import { type ViewId, viewDef, viewFromHash } from './windows';
+import { SurveyView } from './survey/SurveyView';
 import { DesignsView } from './views/DesignsView';
 import { sceneShapes } from './scene';
 import { DetailsView, type FeedbackInput, ROUTE_LABELS } from './views/DetailsView';
@@ -945,6 +946,9 @@ export function App() {
           onArchive={() => void archiveDesign()}
         />
       );
+      break;
+    case 'survey':
+      content = <SurveyView design={design} speciesByUrn={speciesByUrn} />;
       break;
     case 'health':
       content = <HealthView version={version} />;

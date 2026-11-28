@@ -73,9 +73,10 @@ The web app is a shell with a side navigation. Each window is a view selected by
 
 The plan canvas draws from the same verdicts the details window shows, so the picture and the explanation cannot disagree.
 
-Nine windows: Plan (SVG), 3D view (three.js; its module is prefetched when idle and held in state, ADR-0013), Side elevation (SVG), Site, Plant library, Placed plants, Plant details (with the feedback form), Designs, Data health.
+Ten windows: Plan (SVG), 3D view (three.js; its module is prefetched when idle and held in state, ADR-0013), Side elevation (SVG), Site, Survey, Plant library, Placed plants, Plant details (with the feedback form), Designs, Data health.
 
 - **3D view.** Each plant is an instanced crown and stem. A drag previews the move and then saves it through `design.update_placement`, the same write as the plan. The 3D view restores the saved positions when the drag ends. Without WebGL it shows the side elevation instead. See ADR-0009.
+- **Survey.** The desktop version of the phone's survey app (`apps/web/src/survey`): points by distance and bearing, a plan for selecting, dragging and placing beds, pots and plants, undo and redo, plant import from the open design or a `placements.csv`, and `.sitescan` export (DATA_FORMATS.md section 10). Sites are browser state in IndexedDB (`ppp-survey`), not design events, so they do not touch the design log (I7) and work without a connection. Pure geometry, placement, CSV and zip code is unit-tested in `apps/web/test/survey-*.test.ts`. AR capture and the APK updater stay on the phone.
 - **Offline shell.** In production builds, a service worker keeps the app's own files. It is network-first, and it serves the last copy when the server is down. It never caches `/api/`.
 
 ## Durability (what exists)
