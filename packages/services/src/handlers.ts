@@ -14,6 +14,7 @@ import {
   routeFeedback,
   suggestCandidates,
   traitValue,
+  withModelVersion,
 } from '@ppp/core';
 import {
   type DesignIntegrity,
@@ -29,6 +30,7 @@ import { dirname, join } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { ServiceContext } from './context';
 import { CapabilityError } from './errors';
+import { modelVersionFor, orderCandidates } from './model-hub';
 import { STARTER_GARDEN } from './templates';
 import { Watchdog } from './watchdog';
 
@@ -344,6 +346,26 @@ export const HANDLERS: Record<string, Handler> = {
     requireInside(state.site, x, y);
     const suggestion = suggestCandidates(state, ctx.kg, { x, y }, { limit: Number(input.limit ?? 8) }, ctx.rules);
     return { designId, seq: state.seq, ...suggestion };
+  },
+
+  'placement.rank': async (ctx, input) => {
+    const designId = assertDesignId(input.design_id);
+    const state = await loadDesign(ctx, designId);
+    const x = Number(input.x);
+    const y = Number(input.y);
+    requireInside(state.site, x, y);
+    // The rules decide the candidates; the model may only set their order (ADR-0014).
+    const suggestion = suggestCandidates(state, ctx.kg, { x, y }, { limit: Number(input.limit ?? 8) }, ctx.rules);
+    const ranked = await orderCandidates(ctx.modelHub, suggestion.point, suggestion.candidates);
+    const result = {
+      designId,
+      seq: state.seq,
+      point: suggestion.point,
+      candidates: ranked.candidates,
+      rejected: suggestion.rejected,
+      ranking: { source: ranked.source, modelId: ranked.modelId, reason: ranked.reason },
+    };
+    return ranked.modelId ? withModelVersion(result, modelVersionFor(ranked.modelId)) : result;
   },
 
   'design.create': async (ctx, input, meta) => {

@@ -1,4 +1,4 @@
-import { type VersionTriple, versionTriple } from '@ppp/core';
+import { type VersionTriple, modelVersionOf, versionTriple } from '@ppp/core';
 import { applyDefaults, getCapability, validateInput, type ValidationIssue } from '@ppp/registry';
 import type { ServiceContext } from './context';
 import { type ErrorCode, ERROR_HTTP_STATUS, toMappedError } from './errors';
@@ -76,11 +76,13 @@ export async function dispatch(
     const input = applyDefaults(def.input, rawInput as Record<string, unknown>);
     const data = await handler(ctx, input, meta);
     const replayed = data.replayed === true;
+    // A result ordered by a model records that model in its envelope (ADR-0014, I4).
+    const modelVersion = modelVersionOf(data);
     return {
       ok: true,
       capability: capabilityId,
       data,
-      version,
+      version: modelVersion ? { ...version, modelVersion } : version,
       provenance,
       idempotency: def.sideEffect === 'read' ? null : { key: meta.idempotencyKey ?? '', replayed },
     };

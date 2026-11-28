@@ -1,8 +1,9 @@
 package org.plantplanner.survey.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,9 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -46,13 +45,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.plantplanner.survey.export.AndroidExport
 import org.plantplanner.survey.export.SiteScanExport
+import org.plantplanner.survey.model.PlacementsCsv
 import org.plantplanner.survey.model.Site
 import org.plantplanner.survey.model.SurveyException
 import org.plantplanner.survey.model.Survey
 import org.plantplanner.survey.model.SurveyPoint
 import java.util.UUID
-import kotlin.math.max
-import kotlin.math.min
 
 /** The list of sites, with a box to start a new one. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +60,7 @@ fun SitesScreen(
     onOpen: (String) -> Unit,
     onCreate: (String) -> Unit,
     onUpdates: () -> Unit,
+    onFeedback: () -> Unit,
 ) {
     var naming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -70,7 +69,10 @@ fun SitesScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Plant Survey") },
-                actions = { TextButton(onClick = onUpdates) { Text("Updates") } },
+                actions = {
+                    TextButton(onClick = onFeedback) { Text("Feedback") }
+                    TextButton(onClick = onUpdates) { Text("Updates") }
+                },
             )
         },
     ) { padding ->
@@ -137,9 +139,34 @@ fun SiteScreen(
     onSave: (Site) -> Unit,
     onBack: () -> Unit,
     onDelete: () -> Unit,
+    onOpen3D: () -> Unit,
+    onOpenAr: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var plantMessage by remember(site.id) { mutableStateOf<String?>(null) }
+    val importPlan = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                plantMessage = try {
+                    val text = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            val bytes = input.readBytes()
+                            if (bytes.size > MAX_PLAN_BYTES) throw SurveyException("That file is too large to be a planting plan")
+                            bytes.toString(Charsets.UTF_8)
+                        } ?: throw SurveyException("Could not open the file")
+                    }
+                    val plants = PlacementsCsv.parse(text)
+                    onSave(site.copy(plants = plants))
+                    "Imported ${plants.size} plants. Their positions are in metres from the plan origin."
+                } catch (e: SurveyException) {
+                    e.message
+                } catch (e: Exception) {
+                    "Could not read that file: ${e.message ?: "unknown error"}"
+                }
+            }
+        }
+    }
     var label by remember(site.id) { mutableStateOf("") }
     var distance by remember(site.id) { mutableStateOf("") }
     var bearing by remember(site.id) { mutableStateOf("") }
@@ -148,6 +175,9 @@ fun SiteScreen(
     var error by remember(site.id) { mutableStateOf<String?>(null) }
     var exportMessage by remember(site.id) { mutableStateOf<String?>(null) }
     var confirmDelete by remember(site.id) { mutableStateOf(false) }
+    var selectedIndex by remember(site.id) { mutableStateOf<Int?>(null) }
+    var moveError by remember(site.id) { mutableStateOf<String?>(null) }
+    val selected = selectedIndex?.takeIf { it < site.points.size }
 
     val isOrigin = site.points.isEmpty()
     val heights = Survey.heightRangeM(site.points)
@@ -220,12 +250,75 @@ fun SiteScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
 
-            PlanCanvas(
+            PlanEditor(
                 points = site.points,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp),
+                selectedIndex = selected,
+                onSelect = { selectedIndex = it },
+                onMoveEnd = { index, x, y ->
+                    val moved = Survey.moveTo(site.points, index, x, y)
+                    if (moved == null) {
+                        moveError = "That move would put this point on top of its neighbour, or it is the origin."
+                    } else {
+                        moveError = null
+                        onSave(site.copy(points = moved))
+                    }
+                },
             )
+            Text(
+                "Tap a point to select it. Drag a point to move it. Drag the background to pan, pinch to zoom. The origin is fixed.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            selected?.let { i ->
+                val p = site.points[i]
+                Text(
+                    "Selected: ${i + 1}. ${p.label}" + if (i == 0) " (origin, fixed)" else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            moveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+
+            if (site.points.size >= 2) {
+                Text("Side view", style = MaterialTheme.typography.titleSmall)
+                ElevationView(points = site.points)
+                Text(
+                    "Across the survey from the origin, and height above the origin's ground. " +
+                        "Hollow points have no height and sit on the ground.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+
+            Text("Plants and 3D", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (site.plants.isEmpty()) {
+                    "No plants yet. Import placements.csv, the file design.export_planting_plan writes on the desktop."
+                } else {
+                    "${site.plants.size} plants imported. The 3D view draws each one as a placeholder canopy sized from its planned footprint."
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedButton(
+                onClick = { importPlan.launch(PLAN_MIME_TYPES) },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Import planting plan (CSV)") }
+            plantMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (site.plants.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        onSave(site.copy(plants = emptyList()))
+                        plantMessage = "Removed the imported plants. Points are kept."
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Remove imported plants") }
+            }
+            Button(
+                onClick = onOpen3D,
+                enabled = site.points.isNotEmpty() || site.plants.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("View in 3D") }
+            OutlinedButton(
+                onClick = onOpenAr,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Capture points with AR") }
 
             Text("Add a point", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -284,7 +377,9 @@ fun SiteScreen(
 
             if (site.points.isNotEmpty()) {
                 Text("Points", style = MaterialTheme.typography.titleMedium)
-                site.points.forEachIndexed { index, p -> PointRow(index, p) }
+                site.points.forEachIndexed { index, p ->
+                    PointRow(index, p, selected = index == selected, onClick = { selectedIndex = index })
+                }
                 OutlinedButton(
                     onClick = { onSave(site.copy(points = site.points.dropLast(1))) },
                     modifier = Modifier.fillMaxWidth(),
@@ -359,7 +454,7 @@ fun SiteScreen(
 }
 
 @Composable
-private fun PointRow(index: Int, p: SurveyPoint) {
+private fun PointRow(index: Int, p: SurveyPoint, selected: Boolean, onClick: () -> Unit) {
     val details = buildString {
         if (p.distanceM != null && p.bearingDeg != null) {
             append("${"%.2f".format(p.distanceM)} m at ${"%.0f".format(p.bearingDeg)}°")
@@ -368,7 +463,13 @@ private fun PointRow(index: Int, p: SurveyPoint) {
         }
         p.heightM?.let { append(" · height ${"%.2f".format(it)} m") }
     }
-    Column(Modifier.fillMaxWidth()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(6.dp),
+    ) {
         Text("${index + 1}. ${p.label}", style = MaterialTheme.typography.bodyMedium)
         Text(
             "$details · x ${"%.2f".format(p.x)}, y ${"%.2f".format(p.y)} m" +
@@ -378,42 +479,11 @@ private fun PointRow(index: Int, p: SurveyPoint) {
     }
 }
 
-/** Draws the survey in plan view, north up. The polygon closes once there are three points. */
-@Composable
-fun PlanCanvas(points: List<SurveyPoint>, modifier: Modifier = Modifier) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    val dotColor = MaterialTheme.colorScheme.tertiary
-    val paper = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(modifier.background(paper)) {
-        if (points.isEmpty()) return@Canvas
-        val minX = points.minOf { it.x }
-        val maxX = points.maxOf { it.x }
-        val minY = points.minOf { it.y }
-        val maxY = points.maxOf { it.y }
-        val spanX = max(maxX - minX, 1.0)
-        val spanY = max(maxY - minY, 1.0)
-        val pad = 28f
-        val scale = min((size.width - 2 * pad) / spanX.toFloat(), (size.height - 2 * pad) / spanY.toFloat())
-        fun at(p: SurveyPoint) = Offset(
-            pad + ((p.x - minX) * scale).toFloat(),
-            size.height - pad - ((p.y - minY) * scale).toFloat(),
-        )
+/** A planting plan is a CSV. Some file managers label it as plain text or Excel, so those are accepted too. */
+private val PLAN_MIME_TYPES = arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "*/*")
+private const val MAX_PLAN_BYTES = 5 * 1024 * 1024
 
-        val path = Path()
-        points.forEachIndexed { i, p ->
-            val o = at(p)
-            if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-        }
-        if (points.size >= 3) {
-            path.close()
-            drawPath(path, color = lineColor.copy(alpha = 0.15f))
-        }
-        drawPath(path, color = lineColor, style = Stroke(width = 4f))
-        points.forEach { drawCircle(color = dotColor, radius = 8f, center = at(it)) }
-    }
-}
-
-private fun nowIso(): String = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
+private fun nowIso(): String =java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
 
 internal fun appVersionName(context: android.content.Context): String =
     try {

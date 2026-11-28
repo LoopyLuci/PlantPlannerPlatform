@@ -1,0 +1,435 @@
+/* The Survey window. Colours come from the tokens in styles.css, so light and dark themes both work. */
+
+.survey {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.survey-section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--paper-2);
+  border-radius: 10px;
+  background: var(--paper-1);
+  min-width: 0;
+}
+
+.survey-h {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-0);
+}
+
+.survey-h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+.survey-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.survey-row.between {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.survey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.survey-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-2);
+  min-width: 0;
+}
+
+.survey-field.grow,
+.grow {
+  grid-column: 1 / -1;
+}
+
+.survey-field input,
+.survey-field textarea,
+.survey-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--paper-2);
+  border-radius: 6px;
+  background: var(--paper-0);
+  color: var(--ink-0);
+  min-height: 32px;
+}
+
+.survey-field textarea {
+  resize: vertical;
+}
+
+.survey-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 13px;
+}
+
+.survey-row input[type='text'],
+.survey-row input:not([type]) {
+  padding: 6px 8px;
+  border: 1px solid var(--paper-2);
+  border-radius: 6px;
+  background: var(--paper-0);
+  color: var(--ink-0);
+  min-height: 32px;
+  min-width: 0;
+}
+
+.survey button:not(.ghost):not(.danger-outline):not(.danger):not(.small) {
+  background: var(--leaf-500);
+  color: #fff;
+  border: 1px solid var(--leaf-500);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 500;
+}
+
+.survey button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.survey button.danger {
+  background: var(--danger);
+  border: 1px solid var(--danger);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+
+.survey button.small {
+  padding: 2px 8px;
+  min-width: 32px;
+}
+
+.survey-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.survey-warn {
+  margin: 0;
+  color: var(--warn);
+}
+
+.survey-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 8px;
+  background: var(--leaf-100);
+  color: var(--ink-0);
+  font-size: 13px;
+}
+
+.survey-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.survey-danger {
+  border-color: var(--danger);
+}
+
+/* Sites */
+
+.survey-site-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2);
+}
+
+.survey-site-card {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--paper-2);
+  border-radius: 8px;
+  background: var(--paper-0);
+  color: var(--ink-0);
+}
+
+.survey-site-card[aria-current='true'] {
+  border-color: var(--leaf-500);
+  box-shadow: inset 3px 0 0 var(--leaf-500);
+}
+
+/* Points */
+
+.survey-point-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.survey-point-row {
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-0);
+}
+
+.survey-point-row[aria-pressed='true'] {
+  border-color: var(--leaf-500);
+  background: var(--leaf-100);
+}
+
+/* Assets */
+
+.survey-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+
+.survey-asset {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid var(--paper-2);
+  border-radius: 6px;
+  background: var(--paper-0);
+  color: var(--ink-0);
+}
+
+.survey-asset[aria-pressed='true'] {
+  border-color: var(--leaf-500);
+  box-shadow: 0 0 0 1px var(--leaf-500);
+}
+
+.survey-asset-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.survey-selected {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 8px;
+  background: var(--paper-0);
+  border: 1px dashed var(--leaf-400);
+}
+
+.survey-selected p {
+  margin: 0;
+}
+
+/* Plan */
+
+.survey-plan {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--paper-2);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--paper-0);
+}
+
+.survey-plan-tools {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  gap: 4px;
+  z-index: 1;
+}
+
+.survey-plan-svg {
+  display: block;
+  width: 100%;
+  height: 420px;
+  user-select: none;
+}
+
+.survey-plan-paper {
+  fill: var(--paper-1);
+}
+
+.survey-plan-area {
+  fill: var(--leaf-300);
+  fill-opacity: 0.25;
+}
+
+.survey-plan-line {
+  stroke: var(--leaf-500);
+  stroke-width: 3;
+}
+
+.survey-plant {
+  fill: var(--leaf-400);
+  fill-opacity: 0.45;
+  stroke: var(--leaf-500);
+  stroke-width: 1;
+}
+
+.survey-plant.pinned {
+  stroke-width: 2;
+  stroke: var(--focus);
+}
+
+.survey-point {
+  fill: var(--focus);
+  stroke: var(--paper-0);
+  stroke-width: 2;
+}
+
+.survey-point.selected {
+  fill: var(--danger);
+}
+
+.survey-point-label {
+  fill: var(--ink-0);
+  font-size: 12px;
+}
+
+.survey-origin {
+  fill: none;
+  stroke: var(--leaf-500);
+  stroke-width: 2;
+}
+
+.survey-object circle,
+.survey-object rect {
+  fill: var(--warn);
+  fill-opacity: 0.45;
+  stroke: var(--ink-1);
+  stroke-width: 1;
+}
+
+.survey-object.bed rect,
+.survey-object.bed circle {
+  fill: var(--leaf-300);
+  fill-opacity: 0.5;
+}
+
+.survey-object.pot circle {
+  fill: var(--danger);
+  fill-opacity: 0.35;
+}
+
+.survey-object.plant circle {
+  fill: var(--leaf-500);
+  fill-opacity: 0.55;
+}
+
+.survey-object.selected circle,
+.survey-object.selected rect {
+  stroke: var(--danger);
+  stroke-width: 2.5;
+}
+
+.survey-object-label {
+  fill: var(--ink-0);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.survey-north line,
+.survey-north polyline,
+.survey-scale line {
+  stroke: var(--ink-1);
+  stroke-width: 2;
+  fill: none;
+}
+
+.survey-north text,
+.survey-scale text {
+  fill: var(--ink-1);
+  font-size: 11px;
+  text-anchor: start;
+}
+
+.survey-north text {
+  text-anchor: middle;
+}
+
+/* Side view */
+
+.survey-elevation {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.survey-elev-ground {
+  stroke: var(--ink-2);
+  stroke-width: 2;
+}
+
+.survey-elev-line {
+  stroke: var(--leaf-500);
+  stroke-width: 2;
+}
+
+.survey-elev-dot {
+  fill: var(--leaf-500);
+}
+
+.survey-elev-dot.hollow {
+  fill: var(--paper-0);
+  stroke: var(--leaf-500);
+  stroke-width: 2;
+}
+
+/* 3D */
+
+.survey-scene {
+  width: 100%;
+  height: 420px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--paper-2);
+}
+
+.survey-scene canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (max-width: 900px) {
+  .survey-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -12,6 +12,9 @@ Status: MVP for device testing. Not yet a public release. See [TODO.md](../../TO
 - **Survey.** The first point is the origin. Each later point is measured as a distance and a bearing from
   the point before it, with an optional height. The app shows the plan (north up), area, perimeter, and
   the height range.
+- **3D and AR.** A native 3D view of the site, and AR capture: tap the floor to place points, and place beds,
+  pots and plants from the Assets panel. A plant tapped inside a pot or bed goes into it. Undo and redo cover every AR change, and the AR settings set the turn step and plant snapping. A saved site is lined
+  up again by tapping its origin and second point. Placed objects are saved in the site file.
 - **Export.** Save a `.sitescan` to `Downloads/Plant Survey`, or share it through the system share sheet.
   The archive holds `manifest.json` (with SHA-256 for each file), `site.json`, `points.csv` and `README.txt`.
 - **Updates.** Shows the installed and the newest published version. Modes: Manual (default), Download only,
@@ -39,12 +42,15 @@ cd apps/android
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Install it over wireless debugging:
+The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Test builds are run on a phone connected by USB
+with USB debugging on. Check that it is listed, then install over the old build:
 
 ```bash
-adb connect <phone-tailscale-ip>:<port>
+adb devices -l
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+Wireless debugging also works (`adb connect <phone-ip>:<port>`), but device tests here use USB.
 
 ## Release
 

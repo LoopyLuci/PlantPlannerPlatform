@@ -174,9 +174,12 @@ A torn final line is quarantined to `data/feedback/feedback.torn-<ms>-<id>.txt` 
 `version` must match `rules-<major>.<minor>`. Every other field must be a positive number. The file is read at
 start-up, and a bad file stops start-up. Results carry `version` as `ruleConfigVersion`. See ADR-0008.
 
-## 10. Android survey: `site.json` (`plantplanner.site/1`) and `.sitescan` archive
+## 10. Survey: `site.json` (`plantplanner.site/1`) and `.sitescan` archive
 
-Written by the Android app (`apps/android`). The phone keeps each site as `files/sites/<id>.json`. Exports are
+Written by the Android app (`apps/android`) and by the desktop Survey window (`apps/web/src/survey`), which keeps its
+sites in this browser (IndexedDB) and writes the same two formats. The desktop has checked its own `.sitescan` (the zip,
+CRC-32 and every SHA-256 in the manifest); Plant Survey on a phone has not yet read a desktop export, and the desktop
+cannot import a `.sitescan` yet. The phone keeps each site as `files/sites/<id>.json`. Exports are
 zip archives named `<name>-<id8>.sitescan`, with MIME type `application/octet-stream` (a zip MIME type makes Android add `.zip` to the name).
 
 `site.json`:
@@ -198,6 +201,11 @@ zip archives named `<name>-<id8>.sitescan`, with MIME type `application/octet-st
 - Each later point is placed from the previous one: `x = prev.x + d·sin(bearing)`, `y = prev.y + d·cos(bearing)`,
   with the bearing measured clockwise from north, in metres east (`x`) and north (`y`).
 - `heightM` is metres above the origin's ground level, or null.
+- `placed` (optional; files from before AR assets have none) lists the assets put on the site. Each object has `id`,
+  `assetId` (an id from the app's asset catalogue, not stored here), `eastM`, `northM` and `upM` (the base, in the
+  site frame), `yawDeg` (clockwise from north) and `parentId` (the pot or bed it sits in, or null). A plant with a
+  `parentId` sits on that object's planting surface, so its `upM` is the parent's `upM` plus the surface height.
+  An unknown `assetId` is kept and not drawn.
 
 `.sitescan` entries (in this order):
 
