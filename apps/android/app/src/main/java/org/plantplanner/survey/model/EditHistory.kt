@@ -56,3 +56,10 @@ class EditHistory<T>(private val limit: Int = DEFAULT_LIMIT) {
         const val DEFAULT_LIMIT = 100
     }
 }
+
+/**
+ * Whether Undo cancels a move that waits for its target, rather than stepping back through the history.
+ * Undo must not also revert the last edit while a move is open: the person asked to stop the move, not to
+ * undo the turn before it. Pure, so it is unit tested without AR.
+ */
+fun undoCancelsMove(pendingMoveId: String?): Boolean = pendingMoveId != null

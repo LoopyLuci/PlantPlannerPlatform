@@ -64,6 +64,7 @@ import org.plantplanner.survey.model.PlacedObjects
 import org.plantplanner.survey.model.Site
 import org.plantplanner.survey.model.SurveyException
 import org.plantplanner.survey.model.SurveyPoint
+import org.plantplanner.survey.model.undoCancelsMove
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
@@ -244,6 +245,12 @@ fun ArCaptureScreen(site: Site, onSave: (Site) -> Unit, onBack: () -> Unit) {
     }
 
     fun undoLast() {
+        // A move that waits for its target is cancelled first, as its Cancel button does. The history is left alone.
+        if (undoCancelsMove(movingId)) {
+            movingId = null
+            message = "Move cancelled."
+            return
+        }
         val current = siteNow.value
         val step = history.undo(ArEdit(current.points, current.placed, frame)) ?: return
         applyEdit(current, step.state)
@@ -526,7 +533,7 @@ fun ArCaptureScreen(site: Site, onSave: (Site) -> Unit, onBack: () -> Unit) {
                     Text(message, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { showAssets = true }) { Text("Assets") }
-                        OutlinedButton(onClick = { undoLast() }, enabled = canUndo) { Text("Undo") }
+                        OutlinedButton(onClick = { undoLast() }, enabled = canUndo || movingId != null) { Text("Undo") }
                         OutlinedButton(onClick = { redoLast() }, enabled = canRedo) { Text("Redo") }
                     }
                     val armedAsset = armed

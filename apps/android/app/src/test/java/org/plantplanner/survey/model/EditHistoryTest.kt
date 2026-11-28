@@ -95,4 +95,14 @@ class EditHistoryTest {
     fun aLimitBelowOneIsRefused() {
         EditHistory<Int>(limit = 0)
     }
+
+    @Test
+    fun undoCancelsAMoveThatIsWaitingForItsTarget() {
+        assertTrue(undoCancelsMove(pendingMoveId = "herb-1"))
+    }
+
+    @Test
+    fun undoStepsBackThroughHistoryWhenNoMoveIsWaiting() {
+        assertFalse(undoCancelsMove(pendingMoveId = null))
+    }
 }
