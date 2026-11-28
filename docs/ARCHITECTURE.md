@@ -28,9 +28,9 @@ verdicts. A store persists events and nothing else.
 | Package | Depends on | Contents |
 |---|---|---|
 | `@ppp/registry` | nothing | Capability definitions, field specs, validation, JSON Schema, MCP helpers, registry checks |
-| `@ppp/core` | nothing (pure; runs in the browser) | Version constants, geometry, knowledge-graph loader, design reducer, rules engine, canonical JSON |
+| `@ppp/core` | nothing (pure; runs in the browser) | Version constants, geometry, knowledge-graph loader, design reducer, rules engine, canonical JSON, the model-ordering prompt and reply check (`ranking.ts`, ADR-0014) |
 | `@ppp/store` | core, Node | Event log and hash chain, `DesignStore`, snapshots, health, archive export, knowledge-file reader |
-| `@ppp/services` | registry, core, store | `createContext`, `dispatch`, error mapping, `HANDLERS`, starter template |
+| `@ppp/services` | registry, core, store | `createContext`, `dispatch`, error mapping, `HANDLERS`, starter template, the optional ModelMistress link (`model-hub.ts`) |
 | `@ppp/server` | services | `createAppServer`, OpenAPI generator, static file serving |
 | `@ppp/cli` | services, registry | `runCli` (argument parsing, output, exit codes) |
 | `@ppp/mcp` | services, registry | `createMcpHandler` (JSON-RPC, transport-free) and the stdio entry point |
@@ -51,6 +51,16 @@ verdicts. A store persists events and nothing else.
 Reads load the design projection from the newest valid snapshot plus the events after it, or by full replay when no valid snapshot exists. Reads never write. A corrupt log makes the read fail with `integrity_error`. It does not return a guess.
 
 The projection is cached per design in the store process. A cached projection is used only while the log file's size and modification time are unchanged, so a write from any process invalidates it. The cache is derived data (I6): dropping it costs one replay. Health and verification always read the whole log.
+
+## Optional model link (ADR-0014)
+
+`placement.rank` runs the rules and then asks a local model to order the candidates. The path is: `dispatch`, the
+`placement.rank` handler, `suggestCandidates` (the rules), `orderCandidates` (`packages/services/src/model-hub.ts`),
+ModelMistress's `POST /v1/chat/completions` on loopback with a peer key, then `parseOrderReply` (`packages/core`), which
+requires a complete permutation of the candidates. Any refusal keeps the rules' order and sets `ranking.reason`. A
+result the model ordered carries `modelVersion: modelmistress:<model>`. `dispatch` reads that from a non-enumerable
+mark (`withModelVersion`), so it never appears in the JSON. The link is off unless `PPP_MODEL_URL`, `PPP_MODEL_KEY`
+and `PPP_MODEL_NAME` are set. The owner's steps are in [runbooks/model-hub.md](runbooks/model-hub.md).
 
 ## Editor
 
@@ -83,7 +93,8 @@ Not built yet: the continuous watchdog, outbox and projections beyond the per-de
 
 ## What is intentionally not here
 
-- No learned model. `modelVersion` is `none`, and nothing depends on a model (I2).
+- No learned model is required. `modelVersion` is `none` unless a ModelMistress hub orders a result (ADR-0014), and
+  nothing depends on a model (I2).
 - No external database. Storage is plain files (ADR-0002).
 - No network calls from the core. Site data sources (soil, weather) will sit behind a cache-first proxy when added.
 - No telemetry stream. Telemetry, when added, is outside the event log (I8).

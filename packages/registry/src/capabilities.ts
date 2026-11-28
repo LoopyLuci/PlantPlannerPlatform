@@ -273,6 +273,29 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
     exposure: READ(),
   },
   {
+    id: 'placement.rank',
+    title: 'Rank plants for a spot with a model',
+    description:
+      'Runs the same filters as placement.suggest, then asks a local model (ModelMistress) to order the surviving candidates. The model never adds, removes or scores a candidate. With no model, or when its answer is not a valid order, the rules order is returned and ranking.reason says why.',
+    input: {
+      design_id: DESIGN_ID,
+      x: X_REQUIRED,
+      y: Y_REQUIRED,
+      limit: field.int('Maximum number of candidates', { min: 1, max: 50, default: 8 }),
+    },
+    output: 'Ranking { point, candidates[], rejected[], ranking { source, modelId, reason } }',
+    sideEffect: 'read',
+    determinism: 'model-backed',
+    scopes: ['design:read'],
+    atomicity: 'idempotent_read',
+    idempotencyRequired: false,
+    reloadClass: 'pointer_swap',
+    recoveryBehavior:
+      'Without a model, or when the model is slow, down or answers badly, the result is the placement.suggest order and ranking.reason names the cause.',
+    webSupport: 'identical',
+    exposure: READ(),
+  },
+  {
     id: 'design.create',
     title: 'Create design',
     description:

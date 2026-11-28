@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { KnowledgeGraph, RuleConfig } from '@ppp/core';
 import { DesignStore, FeedbackLog, readKnowledgeGraph, readRuleConfig } from '@ppp/store';
+import { type ModelHubStatus, modelHubFromEnv } from './model-hub';
 
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -15,6 +16,8 @@ export interface ServiceContext {
   kg: KnowledgeGraph;
   rules: RuleConfig;
   now: () => Date;
+  /** The optional ModelMistress link (ADR-0014). Disabled unless configured. */
+  modelHub: ModelHubStatus;
 }
 
 export interface ContextOptions {
@@ -22,6 +25,8 @@ export interface ContextOptions {
   knowledgeDir?: string;
   rulesFile?: string;
   now?: () => Date;
+  /** Overrides the environment's model settings; tests use it to point at a stub hub. */
+  modelHub?: ModelHubStatus;
 }
 
 /**
@@ -44,5 +49,6 @@ export async function createContext(options: ContextOptions = {}): Promise<Servi
     kg,
     rules,
     now: options.now ?? (() => new Date()),
+    modelHub: options.modelHub ?? modelHubFromEnv(process.env),
   };
 }

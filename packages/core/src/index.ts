@@ -4,5 +4,6 @@ export * from './errors';
 export * from './feedback';
 export * from './geometry';
 export * from './knowledge';
+export * from './ranking';
 export * from './rules';
 export * from './versions';
