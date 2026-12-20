@@ -24,6 +24,8 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/). Ve
 - Android 0.1.2: touch plan editor. Tap a point to select it, drag a point to move it (its distance and bearing are recomputed, and so are the next point's), drag the background to pan, pinch to zoom, Fit to reset. A north arrow and scale bar are drawn.
 
 ### Fixed
+- Web: "Add to plan" clicked before the design has loaded now says "The design is still loading", instead of doing nothing and opening the plan with no plant selected.
+- Web: the J1 journey (`e2e/journeys.spec.ts`) no longer flakes. It waits for the starter garden before it clicks Add to plan, and it follows the plant it added, because the starter garden already holds an English lavender.
 - Android: Undo during a pending move cancels the move, as its Cancel button does, instead of reverting the last turn. The Undo button is enabled while a move waits. The rule is `undoCancelsMove` in `EditHistory.kt`, tested in `EditHistoryTest`; the AR screen itself is checked on a device.
 - Android: after a second camera refusal, AR capture offers "Open app settings". Before, its Allow camera button did nothing, because Android stops asking then.
 - Android: AR anchors are released when an object is removed or moved, and when the AR screen closes.

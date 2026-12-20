@@ -560,7 +560,11 @@ export function App() {
   const addSpecies = useCallback(
     async (urn: string, at?: Point) => {
       const current = designRef.current;
-      if (!current) return;
+      if (!current) {
+        // The design is still loading. Say so, rather than doing nothing.
+        pushToast('The design is still loading. Try adding the plant again in a moment.');
+        return;
+      }
       const common = speciesByUrn.get(urn)?.commonName ?? 'plant';
       const footprint = speciesByUrn.get(urn)?.traits.plantingSpacingM ?? 0.5;
       const start = at ?? { x: current.site.widthM / 2, y: current.site.depthM / 2 };
