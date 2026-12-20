@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
@@ -20,9 +21,13 @@ object AndroidExport {
 
     /**
      * Writes a new file into Downloads/Plant Survey through MediaStore, which needs no storage
-     * permission on Android 10 and later. Returns the file's content URI.
+     * permission on Android 10 and later. Returns the file's content URI. Android 9 has no MediaStore
+     * Downloads, so there the file goes to the app's own folder (see [folderLabel]).
      */
     fun saveToDownloads(context: Context, displayName: String, mimeType: String, write: (OutputStream) -> Unit): Uri {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return saveToAppFolder(context, displayName, write)
+        }
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, displayName)
@@ -43,6 +48,29 @@ object AndroidExport {
         }
         return uri
     }
+
+    /**
+     * Android 9 (API 28) path. The shared Downloads folder there needs a runtime storage permission, which
+     * this app does not ask for, so the file goes to the app's own external folder instead. No permission
+     * is needed, and the file can be read over USB or with a file manager.
+     */
+    private fun saveToAppFolder(context: Context, displayName: String, write: (OutputStream) -> Unit): Uri {
+        val base = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: throw IOException("No external storage for $displayName")
+        val dir = File(base, DOWNLOAD_SUBFOLDER).apply { mkdirs() }
+        val file = File(dir, displayName)
+        file.outputStream().use(write)
+        return Uri.fromFile(file)
+    }
+
+    /** The folder [saveToDownloads] writes to, as the user would find it. Used in messages. */
+    fun folderLabel(context: Context): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            "Downloads/$DOWNLOAD_SUBFOLDER"
+        } else {
+            val base = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.path ?: "app storage"
+            "$base/$DOWNLOAD_SUBFOLDER"
+        }
 
     /** Writes [displayName] into the share folder and returns it. FileProvider can serve it. */
     fun stageForShare(context: Context, displayName: String, write: (OutputStream) -> Unit): File {

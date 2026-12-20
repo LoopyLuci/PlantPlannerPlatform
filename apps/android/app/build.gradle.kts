@@ -11,6 +11,12 @@ android {
     namespace = "org.plantplanner.survey"
     compileSdk = 36
 
+    // Two APKs from the same code, one per minimum Android version:
+    //   api29 -> app-api29-debug.apk (Android 10 and later, e.g. the Nokia 7.2)
+    //   api28 -> app-api28-debug.apk (Android 9, e.g. the OnePlus 3 / A3000)
+    // Both keep the same applicationId and signing key, so an install of one replaces the other.
+    flavorDimensions += "sdk"
+
     defaultConfig {
         applicationId = "org.plantplanner.survey"
         minSdk = 29
@@ -18,6 +24,18 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("String", "GITHUB_REPO", "\"LoopyLuci/PlantPlannerPlatform\"")
+    }
+
+    productFlavors {
+        create("api29") {
+            dimension = "sdk"
+            isDefault = true
+            minSdk = 29
+        }
+        create("api28") {
+            dimension = "sdk"
+            minSdk = 28
+        }
     }
 
     buildTypes {
