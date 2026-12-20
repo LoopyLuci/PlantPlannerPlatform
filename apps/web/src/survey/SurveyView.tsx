@@ -7,6 +7,7 @@ import { EditHistory } from './history';
 import { descendantIds, moveObject, removeObject, snapTarget, turnObject } from './placed';
 import { emptySite, newId, SurveyError, type PlacedObject, type PlantPlacement, type Site, type SurveyPoint } from './model';
 import { buildSitescan, sitescanFileName } from './sitescan';
+import { importSitescan, MAX_SITESCAN_BYTES } from './sitescan-import';
 import { loadSettings, saveSettings, type SurveySettings } from './settings';
 import { openSiteStore, type SiteStore } from './storage';
 import { ExportPanel, FeedbackPanel, AssetsPanel, ElevationPanel, PointsPanel, PlantsPanel, ScenePanel, SettingsPanel, SitesList } from './SurveyPanels';
@@ -108,6 +109,23 @@ export function SurveyView({ design, speciesByUrn }: SurveyViewProps) {
     setSites((prev) => [...prev, next]);
     selectSite(next.id);
     store?.save(next).catch((e: unknown) => setNotice(`Could not save this site: ${message(e)}`));
+  }
+
+  /** Reads a .sitescan from the phone as a new site in this browser. The file is only read. */
+  async function importFile(file: File): Promise<void> {
+    if (file.size > MAX_SITESCAN_BYTES) {
+      setNotice(`Could not import ${file.name}: the file is too large to be a survey export.`);
+      return;
+    }
+    try {
+      const { site: imported } = await importSitescan(new Uint8Array(await file.arrayBuffer()), file.name);
+      setSites((prev) => [...prev, imported]);
+      selectSite(imported.id);
+      store?.save(imported).catch((e: unknown) => setNotice(`Could not save the imported site: ${message(e)}`));
+      setNotice(`Imported ${imported.name} from ${file.name}: ${imported.points.length} points. The file was not changed.`);
+    } catch (e) {
+      setNotice(`Could not import ${file.name}: ${message(e)}`);
+    }
   }
 
   function deleteSite(): void {
@@ -360,6 +378,7 @@ export function SurveyView({ design, speciesByUrn }: SurveyViewProps) {
           persistent={store?.persistent ?? true}
           onSelect={(id) => selectSite(id)}
           onCreate={createSite}
+          onImport={(file) => void importFile(file)}
         />
       )}
 
