@@ -85,10 +85,13 @@ test.describe('at the planned catalogue size', () => {
         hardinessMax: null,
       },
     }));
+    // Answers in pages, as the real search does, so the app has to ask for all of them.
     await page.route('**/api/v1/capabilities/plants.search', async (route) => {
+      const { limit = 25, offset = 0 } = route.request().postDataJSON() as { limit?: number; offset?: number };
       const response = await route.fetch();
       const body = await response.json();
-      await route.fulfill({ response, json: { ...body, data: { count: items.length, items } } });
+      const data = { count: items.length, items: items.slice(offset, offset + limit) };
+      await route.fulfill({ response, json: { ...body, data } });
     });
     await openLibrary(page);
     await expect(page.getByText('500 of 500 species')).toBeVisible();

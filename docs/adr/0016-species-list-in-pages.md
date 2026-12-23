@@ -1,8 +1,8 @@
 # ADR-0016: `plants.search` gives the whole catalogue in pages
 
-**Status**: Proposed
+**Status**: Accepted
 **Date**: 2026-12-22
-**Deciders**: agent proposed, human to accept
+**Deciders**: agent proposed, project owner accepted on 2026-12-23
 **Affects invariant(s)**: I9 (capability contract)
 
 ## Context

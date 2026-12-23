@@ -64,6 +64,29 @@ describe('plant knowledge', () => {
     expect((layered.items as { guildLayer: string }[]).every((i) => i.guildLayer === 'canopy')).toBe(true);
   });
 
+  it('gives a catalogue larger than one page in pages that neither overlap nor skip (ADR-0016)', async () => {
+    // Placeholders for this test only. They carry no horticultural facts and never reach the graph.
+    const template = [...ctx.kg.species.values()][0];
+    const species = new Map(
+      Array.from({ length: 250 }, (_, i) => {
+        const urn = `urn:ppp:species:placeholder-${String(i).padStart(3, '0')}`;
+        // Inserted newest first and with repeated common names, so that only the URN can order equal names.
+        return [urn, { ...template, urn, commonName: `Placeholder ${i % 10}` }] as const;
+      }).reverse(),
+    );
+    const big: ServiceContext = { ...ctx, kg: { ...ctx.kg, species } };
+    const page = async (offset: number) => expectOk(await dispatch(big, 'plants.search', { limit: 100, offset }, meta()));
+
+    const pages = [await page(0), await page(100), await page(200), await page(300)];
+    expect(pages.map((p) => p.count)).toEqual([250, 250, 250, 250]);
+    const items = pages.flatMap((p) => p.items as { urn: string; commonName: string }[]);
+    expect(items.length).toBe(250);
+    const expected = [...species.values()]
+      .sort((a, b) => a.commonName.localeCompare(b.commonName) || a.urn.localeCompare(b.urn))
+      .map((s) => s.urn);
+    expect(items.map((i) => i.urn)).toEqual(expected);
+  });
+
   it('returns a profile whose every trait cites a source, and lists unknown traits explicitly', async () => {
     const data = expectOk(await dispatch(ctx, 'plants.get_profile', { urn: 'urn:ppp:species:ocimum-basilicum' }, meta()));
     const traits = data.traits as { sourceId: string; grade: string }[];

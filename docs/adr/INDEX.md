@@ -1,6 +1,6 @@
 # ADR index
 
-Accepted ADRs are immutable. New decisions add new ADRs. Every ADR from 0001 to 0013 is **Accepted** by the project owner on 2026-11-01 (HANDOVER B-001). ADR-0014 was **accepted** by the project owner on 2026-11-27 (HANDOVER B-010).
+Accepted ADRs are immutable. New decisions add new ADRs. Every ADR from 0001 to 0013 is **Accepted** by the project owner on 2026-11-01 (HANDOVER B-001). ADR-0014 was **accepted** by the project owner on 2026-11-27 (HANDOVER B-010). ADR-0016 was **accepted** by the project owner on 2026-12-23 (HANDOVER B-012).
 
 | # | Title | Status | Affects |
 |---|---|---|---|
@@ -19,6 +19,6 @@ Accepted ADRs are immutable. New decisions add new ADRs. Every ADR from 0001 to 
 | 0013 | Prefetch the 3D view's code when the app is idle | Accepted | I2 (loading only) |
 | 0014 | ModelMistress as an optional ranking hub (`placement.rank`) | Accepted | I1, I2, I4, I9 |
 | 0015 | Design Brief: typed goals, weights and biome context | Proposed | I1, I4, I6, I7, I9 |
-| 0016 | `plants.search` gives the whole catalogue in pages | Proposed | I9 |
+| 0016 | `plants.search` gives the whole catalogue in pages | Accepted | I9 |
 
 To add an ADR: copy `0000-template.md` to `NNNN-short-title.md`, fill it in, add a row here, and ask a human to review it.

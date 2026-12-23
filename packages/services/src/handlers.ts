@@ -213,6 +213,7 @@ export const HANDLERS: Record<string, Handler> = {
     const family = input.family ? String(input.family).toLowerCase() : null;
     const layer = input.guild_layer ? String(input.guild_layer) : null;
     const limit = Number(input.limit ?? 25);
+    const offset = Number(input.offset ?? 0);
     const matches = [...ctx.kg.species.values()]
       .filter((sp) => {
         if (family && sp.family.toLowerCase() !== family) return false;
@@ -220,10 +221,11 @@ export const HANDLERS: Record<string, Handler> = {
         if (!query) return true;
         return [sp.scientificName, sp.commonName, sp.family].some((text) => text.toLowerCase().includes(query));
       })
-      .sort((a, b) => a.commonName.localeCompare(b.commonName));
+      // The URN settles equal common names, so that pages neither overlap nor skip (ADR-0016).
+      .sort((a, b) => a.commonName.localeCompare(b.commonName) || a.urn.localeCompare(b.urn));
     return {
       count: matches.length,
-      items: matches.slice(0, limit).map((sp) => speciesSummary(ctx.kg, sp)),
+      items: matches.slice(offset, offset + limit).map((sp) => speciesSummary(ctx.kg, sp)),
     };
   },
 
