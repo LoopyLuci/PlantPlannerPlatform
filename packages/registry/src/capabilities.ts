@@ -100,12 +100,13 @@ export const CAPABILITIES: readonly CapabilityDef[] = [
     id: 'plants.search',
     title: 'Search plants',
     description:
-      'Searches the cited plant knowledge graph by scientific name, common name or family, with optional family and guild-layer filters.',
+      'Searches the cited plant knowledge graph by scientific name, common name or family, with optional family and guild-layer filters. Matches are ordered by common name; count is the total number of matches, and offset pages past the limit.',
     input: {
       query: field.str('Text to match against names and family', { maxLength: 80 }),
       family: field.str('Exact family name filter, e.g. Solanaceae', { maxLength: 80 }),
       guild_layer: field.str('Guild layer filter', { enum: ['canopy', 'understory', 'groundcover', 'root'] }),
       limit: field.int('Maximum number of results', { min: 1, max: 100, default: 25 }),
+      offset: field.int('Number of matches to skip, to read the next page', { min: 0, default: 0 }),
     },
     output: 'SearchResult { count, items: SpeciesSummary[] }',
     sideEffect: 'read',

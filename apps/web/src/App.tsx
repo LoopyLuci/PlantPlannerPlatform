@@ -27,6 +27,7 @@ import { Checklist } from './Checklist';
 import { Nav } from './Nav';
 import { Toasts, type Toast } from './Toasts';
 import { type Point, clampToSite, nearestFreeSpot, snap } from './model';
+import { loadAllSpecies } from './species';
 import { type ViewId, viewDef, viewFromHash } from './windows';
 import { SurveyView } from './survey/SurveyView';
 import { DesignsView } from './views/DesignsView';
@@ -402,11 +403,11 @@ export function App() {
       try {
         const healthEnvelope = await call<{ status: string }>('platform.get_health', {});
         if (!cancelled) setHealth(healthEnvelope.ok && healthEnvelope.data ? healthEnvelope.data.status : 'unknown');
-        const speciesEnvelope = await call<{ items: SpeciesSummary[] }>('plants.search', { limit: 100 });
-        if (!cancelled && speciesEnvelope.ok && speciesEnvelope.data) {
-          speciesRef.current = speciesEnvelope.data.items;
-          setSpecies(speciesEnvelope.data.items);
-          await outboxRef.current?.putMeta('species', speciesEnvelope.data.items);
+        const catalogue = await loadAllSpecies((page) => call('plants.search', page));
+        if (!cancelled && catalogue) {
+          speciesRef.current = catalogue;
+          setSpecies(catalogue);
+          await outboxRef.current?.putMeta('species', catalogue);
         }
         const list = await refreshDesigns();
         if (list.length === 0) {
