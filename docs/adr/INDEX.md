@@ -18,5 +18,6 @@ Accepted ADRs are immutable. New decisions add new ADRs. Every ADR from 0001 to 
 | 0012 | Correct the PLAN status, I5 wording, and the git rule in AGENTS | Accepted | I5 (wording) |
 | 0013 | Prefetch the 3D view's code when the app is idle | Accepted | I2 (loading only) |
 | 0014 | ModelMistress as an optional ranking hub (`placement.rank`) | Accepted | I1, I2, I4, I9 |
+| 0015 | Design Brief: typed goals, weights and biome context | Proposed | I1, I4, I6, I7, I9 |
 
 To add an ADR: copy `0000-template.md` to `NNNN-short-title.md`, fill it in, add a row here, and ask a human to review it.

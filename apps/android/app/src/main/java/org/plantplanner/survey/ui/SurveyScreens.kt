@@ -401,7 +401,7 @@ fun SiteScreen(
                                     SiteScanExport.write(site, appVersionName(context), nowIso(), out)
                                 }
                             }
-                            "Saved $name to Downloads/${AndroidExport.DOWNLOAD_SUBFOLDER}. ($uri)"
+                            "Saved $name to ${AndroidExport.folderLabel(context)}. ($uri)"
                         } catch (e: Exception) {
                             "Could not save: ${e.message ?: "unknown error"}"
                         }

@@ -39,15 +39,25 @@ Requirements: JDK 17, Android SDK (platform 35, build-tools 35), `apps/android/l
 
 ```bash
 cd apps/android
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest assembleApi29Debug assembleApi28Debug
 ```
 
-The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Test builds are run on a phone connected by USB
-with USB debugging on. Check that it is listed, then install over the old build:
+There are two APKs from the same code, one per minimum Android version:
+
+| Flavor | Minimum Android | APK | Example device |
+|---|---|---|---|
+| `api29` | Android 10 (API 29) | `app/build/outputs/apk/api29/debug/app-api29-debug.apk` | Nokia 7.2 (Android 11) |
+| `api28` | Android 9 (API 28) | `app/build/outputs/apk/api28/debug/app-api28-debug.apk` | OnePlus 3 / A3000 (Android 9) |
+
+Android 9 has no MediaStore Downloads, so on that flavor exports go to the app's own folder instead:
+`Android/data/org.plantplanner.survey/files/Download/Plant Survey`. Android 10 and later use `Downloads/Plant Survey`.
+
+Test builds are run on a phone connected by USB with USB debugging on. Check that it is listed, then install
+the APK for that phone's Android version over the old build:
 
 ```bash
 adb devices -l
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/api28/debug/app-api28-debug.apk
 ```
 
 Wireless debugging also works (`adb connect <phone-ip>:<port>`), but device tests here use USB.
@@ -58,10 +68,13 @@ Version numbers live in `gradle.properties` (`appVersionName`, `appVersionCode`)
 Releases are created with `gh` from this machine, so they carry the same debug key as the phone:
 
 ```bash
-./gradlew assembleDebug
-cp app/build/outputs/apk/debug/app-debug.apk "PlantSurvey-<version>.apk"
+./gradlew assembleApi28Debug
+cp app/build/outputs/apk/api28/debug/app-api28-debug.apk "PlantSurvey-<version>.apk"
 gh release create android-v<version> "PlantSurvey-<version>.apk" --title "Plant Survey <version>" --notes "<notes>"
 ```
+
+Release the `api28` build only. It has the lowest minimum, so it installs on every supported phone, and the
+self-updater takes the first `.apk` asset in a release. An `api29` APK would be refused on Android 9 phones.
 
 Do not commit keystores. For a public release, create a separate release key outside the repository, and
 note that builds signed with a different key cannot update an install signed with another key.

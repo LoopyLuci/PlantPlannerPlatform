@@ -154,7 +154,7 @@ fun UpdatePromptDialog(controller: UpdateController) {
             text = {
                 Text(
                     "You have ${controller.currentVersion}. Download the new version and save it to " +
-                        "Downloads/${org.plantplanner.survey.export.AndroidExport.DOWNLOAD_SUBFOLDER}? It will not be installed.",
+                        "${org.plantplanner.survey.export.AndroidExport.folderLabel(context)}? It will not be installed.",
                 )
             },
             confirmButton = { TextButton(onClick = controller::acceptPrompt) { Text("Download") } },

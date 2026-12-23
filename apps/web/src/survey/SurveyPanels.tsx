@@ -26,8 +26,11 @@ export function SitesList(props: {
   persistent: boolean;
   onSelect: (id: string) => void;
   onCreate: (name: string) => void;
+  /** Called with the .sitescan the person chose. The file is only read. */
+  onImport: (file: File) => void;
 }) {
   const [name, setName] = useState('');
+  const importInput = useRef<HTMLInputElement>(null);
   return (
     <section className="survey-section" aria-labelledby="survey-sites-title">
       <h2 id="survey-sites-title" className="survey-h">Sites</h2>
@@ -46,6 +49,24 @@ export function SitesList(props: {
         </label>
         <button type="submit" disabled={name.trim() === ''}>Create site</button>
       </form>
+      <div className="survey-row">
+        <button type="button" className="ghost" onClick={() => importInput.current?.click()}>
+          Import a .sitescan from a phone
+        </button>
+        <input
+          ref={importInput}
+          type="file"
+          accept=".sitescan,application/zip"
+          className="sr-only"
+          aria-label="Survey file to import"
+          onChange={(e: ChangeEvent<HTMLInputElement>) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) props.onImport(file);
+          }}
+        />
+      </div>
+      <p className="muted small">An imported copy is a new site in this browser. The file itself is not changed, and nothing is sent back to the phone.</p>
       {props.sites.length === 0 ? (
         <p className="muted small">
           No sites yet. Create one, then measure its points as you walk the plot. Sites are saved in this browser and work without a connection.

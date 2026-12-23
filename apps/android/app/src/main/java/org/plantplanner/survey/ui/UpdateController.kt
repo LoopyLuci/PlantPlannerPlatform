@@ -125,7 +125,7 @@ class UpdateController(
                         file.inputStream().use { it.copyTo(out) }
                     }
                 }
-                notice = "Saved ${file.name} to Downloads/${AndroidExport.DOWNLOAD_SUBFOLDER}."
+                notice = "Saved ${file.name} to ${AndroidExport.folderLabel(context)}."
                 file
             } catch (e: Exception) {
                 notice = "Download failed: ${e.message ?: "unknown error"}"
