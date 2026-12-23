@@ -69,6 +69,7 @@ Priority: `P0` blocks the current phase gate · `P1` next · `P2` scheduled · `
 - Open: the plant library filters the species list in the browser (all species are loaded once). That is fine at 12 species, but it will need server-side search at a few thousand.
 - Open: the rule thresholds (2.5 m companion radius, 0.25 m canopy overlap) are unvalidated. They now live in `config/rules/rules-1.0.json`. Check them against source data before the seed grows.
 - 2026-12-22: the web app loads the species list once with `limit: 100`, which is also the most `plants.search` accepts (`apps/web/src/App.tsx`). Past 100 species the library, plant names, footprints and the offline copy would be cut off, and the library would report "100 of 100". Not visible at 12 species. Proposed fix: ADR-0016. Do it before the graph grows past 100. Done 2026-12-23: `plants.search` takes `offset`, and the app loads every page.
+- 2026-12-23: `npm run archive` writes local designs and feedback into `data/archive/`, which is tracked in a public repository. The pipeline now stops a push while they are there. Open: whether the local export should go to a folder git ignores instead.
 
 ## Blocked on human (`[!]`)
 

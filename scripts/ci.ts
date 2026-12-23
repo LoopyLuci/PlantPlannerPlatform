@@ -241,7 +241,15 @@ async function verifyArchive(): Promise<string> {
     if (actual !== expected) bad.push(`${relative} (changed)`);
   }
   if (bad.length) throw new Error(`checksum mismatch: ${bad.join(', ')}`);
-  return `${lines.length} files match`;
+
+  // Imported here so that preflight can still report missing dependencies.
+  const { repositoryArchiveProblems } = await import('@ppp/store');
+  const { DEFAULT_KNOWLEDGE_DIR: knowledgeDir, DEFAULT_RULES_FILE: rulesFile } = await import('@ppp/services');
+  const problems = await repositoryArchiveProblems({ archiveDir: dir, knowledgeDir, rulesFile });
+  if (problems.length) {
+    throw new Error(`data/archive does not match the repository's data (run npm run archive:repo): ${problems.join('; ')}`);
+  }
+  return `${lines.length} files match their checksums and the repository's data`;
 }
 
 // ---------- running commands ----------

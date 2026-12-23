@@ -1,8 +1,8 @@
 # HANDOVER.md: state snapshot
 
-**Last updated**: 2026-12-23 by agent (Claude, ADR-0016 built, GitHub Actions off)
+**Last updated**: 2026-12-23 by agent (Claude, archive check in the local pipeline)
 **Phase**: 0 (nearly complete) and the first half of Phase 1. See [PLAN.md](PLAN.md).
-**Git**: public repository https://github.com/LoopyLuci/PlantPlannerPlatform. `main` is at `5d135ea`: [pull request 2](https://github.com/LoopyLuci/PlantPlannerPlatform/pull/2) (the Undo fix, the Survey journey, the phone `.sitescan` import and the two Android build flavors) was merged on 2026-12-22 on the owner's yes, after its hosted checks passed. The design transcript export stays out of the repository (B-006).
+**Git**: public repository https://github.com/LoopyLuci/PlantPlannerPlatform. [Pull request 3](https://github.com/LoopyLuci/PlantPlannerPlatform/pull/3) (ADR-0016) was merged into `main` on 2026-12-23 on the owner's yes. The local pipeline is the only check. The design transcript export stays out of the repository (B-006).
 
 ## Read this first
 
@@ -45,7 +45,8 @@ end of every session, not the start.
 - The page has one banner, and the last message wins. An offline error from a background call can replace the archive message, so the archive test accepts either offline message.
 - Two tabs share one queue and drain it under a Web Lock (`withOutboxLock`). The browser test passes with the lock bypassed too, because idempotency keys absorb a duplicate send. The lock stops duplicate requests; it is not shown to be needed for correctness.
 - Offline create and archive of a design are refused. Archive now shows a message, but there is no offline path for either.
-- The local pipeline does not regenerate the archive; it verifies the committed checksums. The GitHub workflow that regenerated and then checked no longer runs, so nothing checks that the committed archive matches the data. A decision is needed on whether `npm run ci` should regenerate and compare.
+- The `archive` stage of the local pipeline checks the committed checksums, then exports the knowledge graph and the rule file again into a temporary folder and compares every file with `data/archive/`. After changing either, run `npm run archive:repo`. The GitHub workflow never compared the committed copy; it only checked the export it had just made.
+- **`npm run archive` writes this machine's designs and feedback into `data/archive/`**, which is tracked in a public repository and not ignored. Do not commit that. The `archive` stage fails while they are there; `npm run archive:repo` puts the repository's copy back (the local export can be made again at any time).
 - `loadState` replays the log on a cache miss. Fine at this size.
 - The web app loads all species at start-up (about 12), in pages of 100 (ADR-0016). That serves the planned 500; search has to move to the server before thousands. Library search with 500 placeholder species is measured in `e2e/perf/search-timing.spec.ts`.
 - **GitHub Actions is switched off on the owner's repositories** (2026-12-23). The files in `.github/workflows/` no longer run: the nightly run and the other-system test matrix stopped, and the pre-push gate (`npm run ci`) is the only check. Do not turn Actions back on or add workflows.
@@ -88,6 +89,7 @@ end of every session, not the start.
 
 ## Latest verification (2026-12-23)
 
+- 2026-12-23 (archive check): `npm run ci` passed all five stages; the `archive` stage reported 11 files matching their checksums and the repository's data, and failed when a knowledge-graph file was changed (restored after).
 - 2026-12-23 (ADR-0016): `npm run check` clean, 253 of 253 tests in 24 files. The built app showed "12 of 12 species" with one `plants.search` request and no console errors. `search-timing.spec.ts` (headless Edge, processor at 84% from other builds): 500 placeholder species in pages passed (worst 44 ms); the 12-species case failed once on a 111 ms spike.
 - 2026-12-22: `npm run typecheck` and `npm run build` clean, `npm test` 248 of 248 in 23 files. `npm run e2e` was not run (the only test file changed is a perf measurement outside it). Search timing (`search-timing.spec.ts`, headless Edge, processor busy with another build): 500 placeholder species median 9.6 ms, worst 41 ms (passes the 50 ms gate); 12 species median 12.2 ms with one 123 ms spike on a query with no results (that run failed the gate). Rerun the same day with the processor at 41% load, both cases passed: 12 species median 12.1 ms, worst 25 ms; 500 species median 8.6 ms, worst 16 ms. Not reference hardware.
 
