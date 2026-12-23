@@ -72,7 +72,7 @@ These come from the invariants. A pull request that breaks one will not be merge
 - **Human decisions are never automated.** Archiving, deleting and promoting data need a person (I3).
 - **Every capability is defined once** in `packages/registry`. The HTTP, CLI and MCP adapters are generated from it (I9).
 - **MCP is read-only** (ADR-0005).
-- **Do not hand-edit generated output.** `data/archive/` is regenerated with `npm run archive`.
+- **Do not hand-edit generated output.** The committed `data/archive/` is regenerated with `npm run archive:repo`, which leaves out local designs and feedback.
 - **No secrets or personal data in the repository.** Designs under `data/designs/` and `data/feedback/` are local state and are ignored.
 
 ## Plant data

@@ -27,6 +27,7 @@
     "cli": "tsx apps/cli/src/main.ts",
     "mcp": "tsx apps/mcp/src/main.ts",
     "archive": "tsx apps/cli/src/main.ts archive.export_plain",
+    "archive:repo": "tsx scripts/archive-repo.ts",
     "bench": "tsx scripts/bench.ts",
     "e2e": "npm run build && playwright test",
     "ci": "tsx scripts/ci.ts",

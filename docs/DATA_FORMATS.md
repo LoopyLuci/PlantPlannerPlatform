@@ -83,6 +83,8 @@ checksums.sha256                  sha256sum format; verify with `sha256sum -c`
 The archive export refuses to run if the feedback chain is broken, the same way a broken design log stops a read.
 `data/archive/` is generated. Do not edit it by hand.
 
+The copy committed to the repository holds no designs and no feedback, only the knowledge graph and the rule file. Regenerate it with `npm run archive:repo`. `npm run archive` writes this machine's designs and feedback into the same folder; do not commit that.
+
 ## 5. Registry definitions
 
 Each capability in `packages/registry/src/capabilities.ts` declares: `id`, `title`, `description`, `input` (field specs with type, required, enum, range, default), `output` (prose), `sideEffect`, `determinism`, `scopes`, `atomicity`, `idempotencyRequired`, `reloadClass`, `recoveryBehavior`, `webSupport`, and `exposure` (api, cli, mcp, web). `validateRegistry()` checks these.

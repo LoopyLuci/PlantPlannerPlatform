@@ -1,5 +1,6 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, posix } from 'node:path';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, posix, relative, sep } from 'node:path';
 import {
   type DesignState,
   type FeedbackReasonTag,
@@ -10,8 +11,9 @@ import {
 } from '@ppp/core';
 import { IntegrityError } from './errors';
 import { sha256Bytes } from './hash';
-import type { DesignStore } from './design-store';
-import type { FeedbackEntry, FeedbackLog } from './feedback-log';
+import { DesignStore } from './design-store';
+import { type FeedbackEntry, FeedbackLog } from './feedback-log';
+import { readKnowledgeGraph } from './knowledge-files';
 
 /**
  * archive.export_plain: regenerates a directory of plain text and CSV that a
@@ -228,4 +230,74 @@ export async function exportPlainArchive(options: ArchiveOptions): Promise<Archi
   await put('checksums.sha256', `${checksumLines.join('\n')}\n`);
 
   return { outDir, designs: designCount, species: kg.species.size, files };
+}
+
+/** What the repository's copy of the archive is made from. */
+export interface RepositoryArchiveSources {
+  knowledgeDir: string;
+  rulesFile: string;
+}
+
+/**
+ * The archive committed to the repository holds only the repository's own data: the knowledge graph
+ * and the rule file. Designs and feedback belong to one machine, so this export leaves them out.
+ */
+export async function exportRepositoryArchive(
+  options: RepositoryArchiveSources & { outDir: string; generatedAt: string },
+): Promise<ArchiveSummary> {
+  const none = await mkdtemp(join(tmpdir(), 'ppp-no-local-data-'));
+  try {
+    return await exportPlainArchive({
+      ...options,
+      store: new DesignStore(join(none, 'designs')),
+      feedback: new FeedbackLog(join(none, 'feedback', 'feedback.ndjson')),
+      kg: await readKnowledgeGraph(options.knowledgeDir),
+    });
+  } finally {
+    await rm(none, { recursive: true, force: true });
+  }
+}
+
+/** Every file below `dir`, as sorted paths with forward slashes. */
+async function filesBelow(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+}
+
+/**
+ * Exports the repository's data again, in a temporary folder, and compares the result with
+ * `archiveDir`. Returns one line per difference; an empty list means the archive is up to date.
+ * The time in the archive's README is reused, so only a change of content counts.
+ */
+export async function repositoryArchiveProblems(
+  options: RepositoryArchiveSources & { archiveDir: string },
+): Promise<string[]> {
+  const readmeText = await readOptional(join(options.archiveDir, 'README.md'));
+  const generatedAt = /^Generated (\S+) from /m.exec(readmeText)?.[1];
+  if (!generatedAt) return ['README.md has no "Generated <time>" line'];
+
+  const fresh = await mkdtemp(join(tmpdir(), 'ppp-archive-check-'));
+  try {
+    await exportRepositoryArchive({ ...options, outDir: fresh, generatedAt });
+    const wanted = await filesBelow(fresh);
+    const found = await filesBelow(options.archiveDir);
+    const problems: string[] = [];
+    for (const path of wanted) {
+      if (!found.includes(path)) {
+        problems.push(`${path} is missing`);
+        continue;
+      }
+      const [expected, actual] = await Promise.all([readFile(join(fresh, path)), readFile(join(options.archiveDir, path))]);
+      if (!expected.equals(actual)) problems.push(`${path} is out of date`);
+    }
+    for (const path of found) {
+      if (!wanted.includes(path)) problems.push(`${path} does not belong in the repository copy`);
+    }
+    return problems;
+  } finally {
+    await rm(fresh, { recursive: true, force: true });
+  }
 }

@@ -5,6 +5,9 @@ import { DesignStore, FeedbackLog, readKnowledgeGraph, readRuleConfig } from '@p
 import { type ModelHubStatus, modelHubFromEnv } from './model-hub';
 
 export const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+/** Where the repository keeps the knowledge graph and the rule file in use. */
+export const DEFAULT_KNOWLEDGE_DIR = join(REPO_ROOT, 'data', 'knowledge-graph');
+export const DEFAULT_RULES_FILE = join(REPO_ROOT, 'config', 'rules', 'rules-1.0.json');
 
 export interface ServiceContext {
   dataDir: string;
@@ -35,8 +38,8 @@ export interface ContextOptions {
  */
 export async function createContext(options: ContextOptions = {}): Promise<ServiceContext> {
   const dataDir = options.dataDir ?? process.env.PPP_DATA_DIR ?? join(REPO_ROOT, 'data');
-  const knowledgeDir = options.knowledgeDir ?? process.env.PPP_KNOWLEDGE_DIR ?? join(REPO_ROOT, 'data', 'knowledge-graph');
-  const rulesFile = options.rulesFile ?? process.env.PPP_RULES_FILE ?? join(REPO_ROOT, 'config', 'rules', 'rules-1.0.json');
+  const knowledgeDir = options.knowledgeDir ?? process.env.PPP_KNOWLEDGE_DIR ?? DEFAULT_KNOWLEDGE_DIR;
+  const rulesFile = options.rulesFile ?? process.env.PPP_RULES_FILE ?? DEFAULT_RULES_FILE;
   const kg = await readKnowledgeGraph(knowledgeDir);
   const rules = await readRuleConfig(rulesFile);
   return {
