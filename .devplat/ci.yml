@@ -1,0 +1,14 @@
+# DevPlat pipeline: the same checks as the local pre-push hook (`npm run ci`, see CONTRIBUTING.md).
+# It runs on the external runner pool "ar-win", which AutoRunners serves on the owner's machine.
+# The DevPlat server's own runner stays off: the server runs as SYSTEM and local jobs are not sandboxed.
+on: [push, pull_request, manual]
+jobs:
+  check:
+    runner: pool:ar-win
+    labels: [windows]
+    timeout_minutes: 30
+    steps:
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: Checks
+        run: npm run ci
